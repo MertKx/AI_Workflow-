@@ -1,0 +1,593 @@
+{
+  "name": "SG Startup Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1bqjAneRHnqGkZPHUsDqfFgrvx25TZ-Dznd0I6sWPEiY",
+          "mode": "list",
+          "cachedResultName": "SG App",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bqjAneRHnqGkZPHUsDqfFgrvx25TZ-Dznd0I6sWPEiY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Page1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bqjAneRHnqGkZPHUsDqfFgrvx25TZ-Dznd0I6sWPEiY/edit#gid=0"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        0
+      ],
+      "id": "255a1ff0-e20f-4b2e-9f13-b48d47cc1cfa",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "rK3mn6QrCKSVLhUm",
+          "name": "Google Sheets Trigger OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"nvidia/nemotron-3-super-120b-a12b:free\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"You are a startup evaluator for Startup Greece, an organization supporting Greek tech entrepreneurship.\\n\\nEvaluate the following startup application and return ONLY a valid JSON object with no extra text, no markdown, no code blocks.\\n\\nStartup Name: {{ $json['Startup Name'] }}\\nFounder Name: {{ $json['Founder Name'] || 'Not provided' }}\\nStage: {{ $json['Stage'] || 'Not provided' }}\\nSector: {{ $json['Sector'] || 'Not provided' }}\\nDescription: {{ $json['Description'] }}\\nWebsite: {{ $json['Website'] || 'Not provided' }}\\n\\nImportant: If any fields above say 'Not provided', kindly mention in the draft_reply that submitting these missing details would help Startup Greece evaluate the application more effectively.\\n\\nReturn exactly this JSON structure:\\n{\\n  \\\"startup_name\\\": \\\"{{ $json['Startup Name'] }}\\\",\\n  \\\"founder_name\\\": \\\"{{ $json['Founder Name'] }}\\\",\\n  \\\"fit_score\\\": <number 1-10>,\\n  \\\"suggested_action\\\": \\\"<one of: Invite to Program, Request More Info, Decline Politely>\\\",\\n  \\\"draft_reply\\\": \\\"<2-3 sentence friendly email reply to the founder>\\\"\\n}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        112,
+        80
+      ],
+      "id": "0ff06b3c-7b89-48cb-b61d-74a477d200af",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "h11VKah5KoDNs9DP",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfor (const item of $input.all()) {\n  try {\n    const content = item.json.choices[0].message.content;\n    const parsed = JSON.parse(content);\n    \n    results.push({\n      json: {\n        startup_name: parsed.startup_name,\n        founder_name: parsed.founder_name,\n        fit_score: parsed.fit_score,\n        suggested_action: parsed.suggested_action,\n        draft_reply: parsed.draft_reply\n      }\n    });\n  } catch(e) {\n    results.push({\n      json: {\n        startup_name: \"Error\",\n        founder_name: \"Error\",\n        fit_score: 0,\n        suggested_action: \"Request More Info\",\n        draft_reply: \"There was an error processing this application. Please review manually.\"\n      }\n    });\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        80
+      ],
+      "id": "a8d2cfee-17f5-41d7-a1bf-cbe0fd6891dc",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1bqjAneRHnqGkZPHUsDqfFgrvx25TZ-Dznd0I6sWPEiY",
+          "mode": "list",
+          "cachedResultName": "SG App",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bqjAneRHnqGkZPHUsDqfFgrvx25TZ-Dznd0I6sWPEiY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Page1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bqjAneRHnqGkZPHUsDqfFgrvx25TZ-Dznd0I6sWPEiY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fit Score": "={{ $json.fit_score }}",
+            "Suggested Action": "={{ $json.suggested_action }}",
+            "Draft Reply": "={{ $json.draft_reply }}",
+            "Startup Name": "={{ $json.startup_name }}",
+            "Founder Name": "={{ $json.founder_name }}"
+          },
+          "matchingColumns": [
+            "Startup Name"
+          ],
+          "schema": [
+            {
+              "id": "Startup Name",
+              "displayName": "Startup Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Founder Name",
+              "displayName": "Founder Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Stage",
+              "displayName": "Stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sector",
+              "displayName": "Sector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website",
+              "displayName": "Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fit Score",
+              "displayName": "Fit Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Suggested Action",
+              "displayName": "Suggested Action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Draft Reply",
+              "displayName": "Draft Reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        624,
+        80
+      ],
+      "id": "b8d3c4b1-be87-4b5c-8df0-38e4a54a4355",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Pw24mqui0BtDkXep",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "17ff53d6-5e2a-4f8c-b12c-e5face37c270",
+              "leftValue": "= {{ $json['Fit Score'] }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        832,
+        80
+      ],
+      "id": "021f65b1-476a-47c7-88bb-016035009a44",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AUWE1E0Q6",
+          "mode": "list",
+          "cachedResultName": "sg-applications"
+        },
+        "messageType": "block",
+        "blocksUi": "={\n  \"blocks\": [\n    {\n      \"type\": \"header\",\n      \"text\": {\n        \"type\": \"plain_text\",\n        \"text\": \"🚀 New High-Score Startup Application!\"\n      }\n    },\n    {\n      \"type\": \"section\",\n      \"fields\": [\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Startup:*\\n{{ $json['Startup Name'] }}\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Founder:*\\n{{ $json['Founder Name'] }}\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Fit Score:*\\n{{ $json['Fit Score'] }}/10\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Suggested Action:*\\n{{ $json['Suggested Action'] }}\"\n        }\n      ]\n    },\n    {\n      \"type\": \"section\",\n      \"text\": {\n        \"type\": \"mrkdwn\",\n        \"text\": \"*Draft Reply:*\\n{{ $json['Draft Reply'] }}\"\n      }\n    },\n    {\n      \"type\": \"divider\"\n    },\n    {\n      \"type\": \"section\",\n      \"text\": {\n        \"type\": \"mrkdwn\",\n        \"text\": \"⚠️ *Please review and approve before sending.*\"\n      }\n    }\n  ]\n}",
+        "text": "=New startup application - {{ $json['Startup Name'] }} (Score: {{ $json['Fit Score'] }}/10)",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1072,
+        80
+      ],
+      "id": "530c6079-2e95-4523-a9d6-a86da6f88bc0",
+      "name": "Send a message",
+      "webhookId": "fcad578a-e859-4e56-bd55-b06bf2a5c973",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "H4XIxh2hiuhWLMGY",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7467e1d0-ea92-467e-8a6b-75689ff33f42",
+              "leftValue": "={{ $json['Description'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -160,
+        0
+      ],
+      "id": "75f73372-347c-44dc-a4b0-d5ab4c167585",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfor (const item of $input.all()) {\n  results.push({\n    json: {\n      startup_name: item.json['Startup Name'] || \"Unknown Startup\",\n      founder_name: item.json['Founder Name'] || \"Unknown Founder\",\n      fit_score: 0,\n      suggested_action: \"Request More Info\",\n      draft_reply: `Hi ${item.json['Founder Name'] || 'there'}, thank you for reaching out to Startup Greece. We noticed your application is missing some key details such as a description and sector. Could you please resubmit with more information so we can properly evaluate your startup?`\n    }\n  });\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        -192
+      ],
+      "id": "4ab8d558-4a3c-42fc-a274-4edb2406c5f8",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1bqjAneRHnqGkZPHUsDqfFgrvx25TZ-Dznd0I6sWPEiY",
+          "mode": "list",
+          "cachedResultName": "SG App",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bqjAneRHnqGkZPHUsDqfFgrvx25TZ-Dznd0I6sWPEiY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Page1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bqjAneRHnqGkZPHUsDqfFgrvx25TZ-Dznd0I6sWPEiY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Startup Name": "={{ $json.startup_name }}",
+            "Founder Name": "={{ $json.founder_name }}",
+            "Fit Score": "={{ $json.fit_score }}",
+            "Suggested Action": "={{ $json.suggested_action }}",
+            "Draft Reply": "={{ $json.draft_reply }}"
+          },
+          "matchingColumns": [
+            "Startup Name"
+          ],
+          "schema": [
+            {
+              "id": "Startup Name",
+              "displayName": "Startup Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Founder Name",
+              "displayName": "Founder Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Stage",
+              "displayName": "Stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sector",
+              "displayName": "Sector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website",
+              "displayName": "Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fit Score",
+              "displayName": "Fit Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Suggested Action",
+              "displayName": "Suggested Action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Draft Reply",
+              "displayName": "Draft Reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        352,
+        -192
+      ],
+      "id": "07bb0058-ae05-4449-bbed-9c634baf15c4",
+      "name": "Update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Pw24mqui0BtDkXep",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "101ca84b-b5ba-4a21-aed8-3f12cef99624",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "67c553e6cf67c284cda10ba05738b8225ccd92d159b193cfe1da36c8042a2b4a"
+  },
+  "id": "YYapHwuZiO3kVSgS",
+  "tags": []
+}
